@@ -1,14 +1,12 @@
-* Security: fix denial of service in unit canonicalisation and conversion (GHSA-3mxc-hm56-xrc9). A short unit string such as `km2000000000` could consume unbounded CPU. Unit expressions are now limited in complexity (see "Limits on input" in the README); units beyond the limits are reported as invalid
-* Security: fix other ways that caller supplied input could consume unbounded CPU or memory, or crash the stack:
-  * deeply nested or very long unit expressions (e.g. thousands of annotations or `/`s) no longer overflow the stack
-  * very long unit strings are lexed in linear time
-  * `Decimal` rejects scientific notation with an exponent beyond +/-1000 (e.g. `1e300000000` used to exhaust memory when converted to a string, and `1.5e2147483647` overflowed to `0.15`)
-  * multiplication and division of very long numbers is bounded (see below)
-  * `search(..., isRegex = true)` stops evaluating a regular expression after 500ms, and throws `IllegalArgumentException` (also for an invalid expression)
-  * error messages truncate the caller supplied values they contain to 100 characters
-* `Decimal`: multiplication is now independent of the magnitude of the numbers (it was very slow for large or small numbers)
-* `Decimal`: new application wide precision limits, `setMultiplyPrecisionLimit()` and `setDividePrecisionLimit()` (both default to 40). Multiplication rounds its operands and result to this many significant digits; division rounds its operands, and calculates this many digits beyond them. Multiplication results are unchanged unless they have more than 40 significant digits, and division results are unchanged unless an operand has more than 40
-* `Decimal`: reject `""`, `"-"` and non-ASCII digits, which used to be accepted
-* `validate()`, `validateInProperty()` and `validateCanonicalUnits()` no longer report an invalid unit as valid when the underlying error has no message; `validate(null)` returns an error
-* Special units now have a null value in the model (it used to be an empty `Decimal`)
-* Fix documentation of `Decimal` precision behaviour (division results depend on significant figures)
+* Temperatures on scales with an offset from zero (`Cel`, `[degF]`, and the new `[degRe]`) are supported when the unit stands alone: `convert()` (e.g. `100 [degF]` -> `37.78 Cel`, `373.15 K` -> `100 Cel`) and `getCanonicalForm()` (`37 Cel` -> `310.15 K`) go through kelvin, and `getCanonicalUnits()`, `isComparable()` and `validateCanonicalUnits()` treat them as `K`. These used to throw "Not handled yet". A value in a unit that has one of them as a part (`Cel/h`) still can't be converted, and throws
+* New special unit handler for `[degRe]` (Réaumur: 5/4 K, 0 °Ré at 273.15 K)
+* `SpecialUnitHandler.getOffset()` now has a documented meaning: what is added to a value before it is multiplied by `getValue()`, i.e. the negated value of absolute zero on the scale. The `Cel` offset changes from `-273.15` to `273.15`, and the `[degF]` offset from `32` to `459.67`. Code that calls `getOffset()` directly (or has its own handlers) needs to follow; `[degF]`'s factor (5/9) is also now computed to 24 digits (it was `0.6`)
+* Parser: follow the UCUM grammar more closely. These used to be accepted, and are now invalid:
+  * `/` other than at the start of the whole expression after another operator (`mg//dL`, `mg./dL`), or at the start of a bracketed term (`(/s)`, `m.(/s)`)
+  * a `)` that closes nothing (`m)`, `m/s)`)
+  * two annotations in a row (`m{a}{b}`, `{a}{b}`), and a `{` inside an annotation (`{a{b}`)
+  * a sign on a number (`-2`, `m.-2`, `m/+3`) - only an exponent can have one (`m+2`)
+  * the empty unit (`""`): `validate("")` now reports "The unit is empty" (unity is `1`)
+* Parser: an annotation after a number or a bracketed term (`10{a}`, `(m){a}`) is accepted, as UCUM's own common units use it (`/100{WBC}`, `g/(8.h){shift}`), though the grammar doesn't have it
+* In arithmetic (`getCanonicalUnits()`, `getCanonicalForm()`, `convert()`, `multiply()`, `divideBy()`), a pair or unit with no units (`""`) is unity, as `1` (they used to assert that the unit was not empty)
+* Clearer error messages for grammar errors (e.g. "Unexpected ')': the unit was not parsed completely")
