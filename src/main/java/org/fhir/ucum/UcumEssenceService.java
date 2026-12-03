@@ -43,6 +43,7 @@ import java.util.Set;
 import org.fhir.ucum.definitions.DefinitionsProviderFactory;
 import org.fhir.ucum.definitions.XmlDefinitionsParser;
 import org.fhir.ucum.special.Registry;
+import org.fhir.ucum.special.SpecialUnitHandler;
 
 
 /**
@@ -172,7 +173,7 @@ public class UcumEssenceService implements UcumService {
 		assert checkStringParam(property) : paramError("validateInProperty", "property", "must not be null or empty");
 		try {
 			Term term = new ExpressionParser(model).parse(unit);
-			Canonical can = new Converter(model, handlers).convert(term);
+			Canonical can = new Converter(model, handlers, true).convert(term);
 			String cu = new ExpressionComposer().compose(can, false);
 			if (can.getUnits().size() == 1) {
 					if (property.equals(can.getUnits().get(0).getBase().getProperty()))
@@ -199,7 +200,7 @@ public class UcumEssenceService implements UcumService {
 		assert checkStringParam(canonical) : paramError("validateCanonicalUnits", "canonical", "must not be null or empty");
 		try {
 			Term term = new ExpressionParser(model).parse(unit);
-			Canonical can = new Converter(model, handlers).convert(term);
+			Canonical can = new Converter(model, handlers, true).convert(term);
 			String cu = new ExpressionComposer().compose(can, false);
 			if (!canonical.equals(cu))
 				return "unit "+Utilities.truncate(unit)+" has the base units "+cu+", not "+Utilities.truncate(canonical)+" as required.";
@@ -231,10 +232,11 @@ public class UcumEssenceService implements UcumService {
 	 */
 	@Override
   public String getCanonicalUnits(String unit) throws UcumException  {
-		assert checkStringParam(unit) : paramError("getCanonicalUnits", "unit", "must not be null or empty");
+		assert unit != null : paramError("getCanonicalUnits", "unit", "must not be null");
+		unit = unity(unit);
 		try {
 			Term term = new ExpressionParser(model).parse(unit);
-			return new ExpressionComposer().compose(new Converter(model, handlers).convert(term), false);	
+			return new ExpressionComposer().compose(new Converter(model, handlers, true).convert(term), false);	
 		} catch (Exception e) {
 			throw new UcumException("Error processing "+Utilities.truncate(unit)+": "+e.getMessage(), e);
 		}
@@ -265,6 +267,14 @@ public class UcumEssenceService implements UcumService {
 		return e.getMessage() != null ? e.getMessage() : e.getClass().getName();
 	}
 
+	/**
+	 * In arithmetic (canonical forms, conversion, multiplication...), no unit is unity: "" is "1".
+	 * validate() and the other checks don't accept it - it is not a valid unit
+	 */
+	private static String unity(String unit) {
+	  return Utilities.noString(unit) ? "1" : unit;
+	}
+
 	private boolean checkStringParam(String s) {
 		return s != null && !s.equals("");
 	}
@@ -276,7 +286,15 @@ public class UcumEssenceService implements UcumService {
 	@Override
 	public Pair getCanonicalForm(Pair value) throws UcumException  {
 	  assert value != null : paramError("getCanonicalForm", "value", "must not be null");
-	  assert checkStringParam(value.getCode()) : paramError("getCanonicalForm", "value.code", "must not be null or empty");
+	  assert value.getCode() != null : paramError("getCanonicalForm", "value.code", "must not be null");
+	  if (Utilities.noString(value.getCode()))
+	    value = new Pair(value.getValue(), unity(value.getCode()));
+
+	  // a temperature on a scale with an offset (Cel, [degF], [degRe]), alone: in kelvin first
+	  SpecialUnitHandler offset = offsetHandler(value.getCode());
+	  if (offset != null) {
+	    return getCanonicalForm(new Pair(value.getValue() == null ? null : fromOffsetUnit(offset, value.getValue()), offset.getUnits()));
+	  }
 
 	  Term term = new ExpressionParser(model).parse(value.getCode());
 	  Canonical c = new Converter(model, handlers).convert(term);
@@ -299,11 +317,30 @@ public class UcumEssenceService implements UcumService {
 	@Override
 	public Decimal convert(Decimal value, String sourceUnit, String destUnit) throws UcumException  {
 	  assert value != null : paramError("convert", "value", "must not be null");
-	  assert checkStringParam(sourceUnit) : paramError("convert", "sourceUnit", "must not be null or empty");
-	  assert checkStringParam(destUnit) : paramError("convert", "destUnit", "must not be null or empty");
+	  assert sourceUnit != null : paramError("convert", "sourceUnit", "must not be null");
+	  assert destUnit != null : paramError("convert", "destUnit", "must not be null");
+	  sourceUnit = unity(sourceUnit);
+	  destUnit = unity(destUnit);
 
 	  if (sourceUnit.equals(destUnit))
 	    return value;
+
+	  // temperatures on scales with an offset (Cel, [degF], [degRe]): through kelvin
+	  SpecialUnitHandler srcOffset = offsetHandler(sourceUnit);
+	  SpecialUnitHandler dstOffset = offsetHandler(destUnit);
+	  if (srcOffset != null || dstOffset != null) {
+	    Decimal v = value;
+	    String src = sourceUnit;
+	    if (srcOffset != null) {
+	      v = fromOffsetUnit(srcOffset, v);
+	      src = srcOffset.getUnits();
+	    }
+	    if (dstOffset != null) {
+	      Decimal k = convert(v, src, dstOffset.getUnits());
+	      return k.divide(dstOffset.getValue()).subtract(dstOffset.getOffset());
+	    }
+	    return convert(v, src, destUnit);
+	  }
 
 	  Canonical src = new Converter(model, handlers).convert(new ExpressionParser(model).parse(sourceUnit));
 	  Canonical dst = new Converter(model, handlers).convert(new ExpressionParser(model).parse(destUnit));
@@ -320,16 +357,37 @@ public class UcumEssenceService implements UcumService {
 	  return res;
 	}
 
+	/**
+	 * The handler of a unit that is a special unit with an offset from zero (Cel, [degF],
+	 * [degRe]) and nothing else, or null
+	 */
+	private SpecialUnitHandler offsetHandler(String code) {
+	  String c = code == null ? null : code.trim();
+	  if (c == null || !handlers.exists(c))
+	    return null;
+	  SpecialUnitHandler h = handlers.get(c);
+	  return h.hasOffset() ? h : null;
+	}
+
+	/**
+	 * A value in a unit with an offset, in the handler's units: (value + offset) * factor
+	 */
+	private Decimal fromOffsetUnit(SpecialUnitHandler handler, Decimal value) throws UcumException {
+	  return value.add(handler.getOffset()).multiply(handler.getValue());
+	}
+
 	@Override
   public Pair multiply(Pair o1, Pair o2) throws UcumException  {
-	  Pair res = new Pair(o1.getValue().multiply(o2.getValue()), o1.getCode() +"."+o2.getCode());
+	  Pair res = new Pair(o1.getValue().multiply(o2.getValue()), unity(o1.getCode()) +"."+unity(o2.getCode()));
 	  return getCanonicalForm(res);
 	}
 
   @Override
   public Pair divideBy(Pair dividend, Pair divisor) throws UcumException  {
+    String dd = unity(dividend.getCode());
+    String ds = unity(divisor.getCode());
     Pair res = new Pair(dividend.getValue().divide(divisor.getValue()), 
-        (dividend.getCode().contains("/") || dividend.getCode().contains("*") ? "("+ dividend.getCode() +")" : dividend.getCode())+"/"+(divisor.getCode().contains("/") || divisor.getCode().contains("*") ? "("+ divisor.getCode()+")" : divisor.getCode()));
+        (dd.contains("/") || dd.contains("*") ? "("+ dd +")" : dd)+"/"+(ds.contains("/") || ds.contains("*") ? "("+ ds+")" : ds));
     return getCanonicalForm(res);
   }
 

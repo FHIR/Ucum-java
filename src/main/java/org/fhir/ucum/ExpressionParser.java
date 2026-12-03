@@ -68,43 +68,58 @@ public class ExpressionParser {
 		nesting = 0;
 		termCount = 0;
 		Lexer lexer = new Lexer(code);
-		Term res = parseTerm(lexer, true);
-		if (!lexer.finished())
-			throw new UcumException("Expression was not parsed completely. Syntax Error?");
+		if (lexer.getType() == TokenType.NONE)
+			throw new UcumException("The unit is empty"); // (unity is "1")
+		Term res;
+		if (lexer.getType() == TokenType.SOLIDUS) {
+			// <main-term> ::= "/" <term> | <term>: a leading "/" only here, for the whole expression
+			termCount++;
+			res = new Term();
+			res.setOp(Operator.DIVISION);
+			lexer.consume();
+			res.setTerm(parseTerm(lexer));
+		} else
+			res = parseTerm(lexer);
+		// every token used: a ")" that closes nothing is the token left over
+		if (lexer.getType() != TokenType.NONE || !lexer.finished())
+			lexer.error("Unexpected '"+lexer.getToken()+"': the unit was not parsed completely");
 		return res;
 	}
 	
-	private Term parseTerm(Lexer lexer, boolean first) throws UcumException  {
+	/**
+	 * <term> ::= <term> "." <component> | <term> "/" <component> | <component>, where a component
+	 * may be an annotation, or have one after it - only one. The grammar has annotations only after a
+	 * unit (with or without an exponent), but UCUM's own common units have them after a number
+	 * (/100{WBC}) and a bracketed term (g/(8.h){shift}), so those are accepted too. The term is
+	 * built right-recursively; the converter applies each operator to the component after it, left
+	 * to right.
+	 */
+	private Term parseTerm(Lexer lexer) throws UcumException  {
 		termCount++;
 		if (termCount > MAX_TERMS)
 			lexer.error("The unit expression is too complex (limit is "+MAX_TERMS+" terms)");
 		Term res = new Term();
-		if (first && lexer.getType() == TokenType.NONE) {
-			res.setComp(new Factor(1));
-		} else if (lexer.getType() == TokenType.SOLIDUS) {
-			res.setOp(Operator.DIVISION);
+		boolean annotation = lexer.getType() == TokenType.ANNOTATION;
+		if (annotation) {
+			res.setComp(new Factor(1)); // still lose the annotation
 			lexer.consume();
-			res.setTerm(parseTerm(lexer, false));
-		} else {
-		  if (lexer.getType() == TokenType.ANNOTATION) {
-         res.setComp(new Factor(1)); // still lose the annotation
-         lexer.consume();
 		} else
-      	 res.setComp(parseComp(lexer));
-			if (lexer.getType() != TokenType.NONE && lexer.getType() != TokenType.CLOSE) {
-				if (lexer.getType() == TokenType.SOLIDUS) {
-					res.setOp(Operator.DIVISION);
-					lexer.consume();
-				} else if (lexer.getType() == TokenType.PERIOD) {
-					res.setOp(Operator.MULTIPLICATION);
-					lexer.consume();
-				} else if (lexer.getType() == TokenType.ANNOTATION)
-					res.setOp(Operator.MULTIPLICATION); // implicit
-				else
-					lexer.error("Expected '/' or '.'");
-				res.setTerm(parseTerm(lexer, false));
-			}
-		} 
+			res.setComp(parseComp(lexer));
+		if (lexer.getType() != TokenType.NONE && lexer.getType() != TokenType.CLOSE) {
+			if (lexer.getType() == TokenType.SOLIDUS) {
+				res.setOp(Operator.DIVISION);
+				lexer.consume();
+			} else if (lexer.getType() == TokenType.PERIOD) {
+				res.setOp(Operator.MULTIPLICATION);
+				lexer.consume();
+			} else if (lexer.getType() == TokenType.ANNOTATION) {
+				if (annotation)
+					lexer.error("An annotation can't follow another annotation");
+				res.setOp(Operator.MULTIPLICATION); // implicit
+			} else
+				lexer.error("Expected '/' or '.'");
+			res.setTerm(parseTerm(lexer));
+		}
 		return res;
 	}
 
@@ -115,6 +130,8 @@ public class ExpressionParser {
 				lexer.error("Too many components in the unit expression (limit is "+MAX_COMPONENTS+")");
 		}
 		if (lexer.getType() == TokenType.NUMBER) { 
+			if (lexer.getToken().startsWith("+") || lexer.getToken().startsWith("-"))
+				lexer.error("A number can't have a sign (only an exponent can)");
 			Factor fact = new Factor(parseInt(lexer));
 			lexer.consume();
 			return fact;
@@ -127,7 +144,7 @@ public class ExpressionParser {
       if (nesting > MAX_NESTING)
         lexer.error("Brackets are nested too deeply (limit is "+MAX_NESTING+")");
       lexer.consume();
-      Term res = parseTerm(lexer, true);
+      Term res = parseTerm(lexer);
       nesting--;
       if (lexer.getType() == TokenType.CLOSE) 
         lexer.consume();

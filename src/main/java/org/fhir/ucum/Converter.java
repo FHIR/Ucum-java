@@ -43,6 +43,7 @@ public class Converter {
 
 	private UcumModel model;
 	private Registry handlers;
+	private boolean unitsOnly;
 	
 	/**
 	 * @param model
@@ -54,6 +55,15 @@ public class Converter {
 	}
 
 	
+	/**
+	 * @param unitsOnly only the units are wanted (not a value): a special unit with an offset
+	 *   (Cel, [degF]) is simply its units (K), the offset not mattering
+	 */
+	public Converter(UcumModel model, Registry handlers, boolean unitsOnly) {
+		this(model, handlers);
+		this.unitsOnly = unitsOnly;
+	}
+
 	public Canonical convert(Term term) throws UcumException  {
 		return normalise("  ", term);
 	}
@@ -165,8 +175,9 @@ public class Converter {
 			else {
 				u = handlers.get(unit.getCode()).getUnits();
 				v = handlers.get(unit.getCode()).getValue();
-				if (handlers.get(unit.getCode()).hasOffset()) {
-				  // the problem here is that supporting this requires a total rework of the architecture, because the actual value isn't available here (and don't know whether it's needed to do offset either)
+				if (handlers.get(unit.getCode()).hasOffset() && !unitsOnly) {
+				  // the value isn't available here: a value in a unit with an offset can only be converted when the unit
+				  // stands alone (UcumEssenceService does that), not as part of a larger one (Cel/h)
 				  throw new UcumException("Not handled yet (special unit with offset from 0 at intersect)");
 				}
 			}

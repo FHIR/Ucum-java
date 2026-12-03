@@ -383,6 +383,7 @@
     <case id="k=1=054" unit="meq/(kg.h)" valid="true"/>
     <case id="k=1=055" unit="osm/L" valid="true"/>
     <case id="k=1=056" unit="pH" valid="true"/>
+    <case id="k=1=056" unit="[pH]" valid="true"/>
     <case id="k=1=057" unit="g/(8.h)" valid="true"/>
     <case id="k=1=058" unit="meq/h" valid="true"/>
     <case id="k=1=059" unit="pA" valid="true"/>
@@ -599,6 +600,37 @@
     <case id="k=1=269" unit="/[LPF]" valid="true"/>
     <case id="k=1=270" unit="[drp]/{HPF}" valid="true"/>
     <case id="k=1=271" unit="[M'U]" valid="false"/>
+
+    <!-- the grammar: operators, brackets, annotations and signs (UCUM 2.1). An annotation after a number or a
+         bracketed term is not in the grammar, but is in UCUM's common units (/100{WBC}, g/(8.h){shift}) -->
+    <case id="g-01" unit="mg//dL" valid="false" reason="&quot;/&quot; can only start the whole expression: two operators in a row"/>
+    <case id="g-02" unit="mg./dL" valid="false" reason="&quot;/&quot; can only start the whole expression: &quot;.&quot; then &quot;/&quot;"/>
+    <case id="g-03" unit="m.//s" valid="false" reason="&quot;/&quot; can only start the whole expression: &quot;.&quot; then &quot;//&quot;"/>
+    <case id="g-04" unit="(/s)" valid="false" reason="a leading &quot;/&quot; is for the whole expression, not inside brackets"/>
+    <case id="g-05" unit="m.(/s)" valid="false" reason="a leading &quot;/&quot; is for the whole expression, not inside brackets"/>
+    <case id="g-06" unit="m)" valid="false" reason="a &quot;)&quot; that closes nothing"/>
+    <case id="g-07" unit="m/s)" valid="false" reason="a &quot;)&quot; that closes nothing"/>
+    <case id="g-08" unit="m{a}{b}" valid="false" reason="two annotations in a row"/>
+    <case id="g-09" unit="{a}{b}" valid="false" reason="two annotations in a row"/>
+    <case id="g-10" unit="{a{b}" valid="false" reason="an annotation can't contain &quot;{&quot;"/>
+    <case id="g-11" unit="-2" valid="false" reason="a number (factor) has no sign"/>
+    <case id="g-12" unit="+2" valid="false" reason="a number (factor) has no sign"/>
+    <case id="g-13" unit="m.-2" valid="false" reason="a number (factor) has no sign"/>
+    <case id="g-14" unit="m/+3" valid="false" reason="a number (factor) has no sign"/>
+    <case id="g-15" unit="m99999999999999999999" valid="false" reason="the exponent is not a valid number"/>
+    <case id="g-16" unit="m2{a}" valid="true"/>
+    <case id="g-17" unit="{a}/m" valid="true"/>
+    <case id="g-18" unit="m.{a}" valid="true"/>
+    <case id="g-19" unit="{a}.{b}" valid="true"/>
+    <case id="g-20" unit="m/{a}" valid="true"/>
+    <case id="g-21" unit="10{a}" valid="true"/>
+    <case id="g-22" unit="(m){a}" valid="true"/>
+    <case id="g-23" unit="2.m" valid="true"/>
+    <case id="g-24" unit="m+2" valid="true"/>
+    <case id="g-25" unit="m/s/s" valid="true"/>
+    <case id="g-26" unit="((m))" valid="true"/>
+    <case id="g-27" unit="m.(s/kg)" valid="true"/>
+    <case id="g-28" unit="/m" valid="true"/>
   </validation>	
   
   <displayNameGeneration>

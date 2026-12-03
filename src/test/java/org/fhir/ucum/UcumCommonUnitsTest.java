@@ -75,7 +75,7 @@ public class UcumCommonUnitsTest extends UcumServiceTest
         for (CommonUnit cu : units)
         {
             // BUG: avoid NPE
-            if ("Cel".equals(cu.unit) || "[degF]".equals(cu.unit) || "[pH]".equals(cu.unit))
+            if ("[pH]".equals(cu.unit))
                 continue;
             // maybe bug? avoid UnumException
             if ("dB".equals(cu.unit))
@@ -129,8 +129,6 @@ public class UcumCommonUnitsTest extends UcumServiceTest
                 {
                     // BUG?
                     if ("[pH]".equals(a.unit))
-                        continue;
-                    if ("Cel".equals(a.unit) || "[degF]".equals(a.unit))
                         continue;
                     ucumService.convert(K, a.unit, b.unit);
                 }
@@ -257,7 +255,7 @@ public class UcumCommonUnitsTest extends UcumServiceTest
         new CommonUnit("{cells}", null),
         new CommonUnit("{Cells}/uL", "L-3", "m-3"),
         new CommonUnit("{cells}/uL", null),
-//        new CommonUnit("Cel", "q", "K"),
+        new CommonUnit("Cel", "q", "K"),
         new CommonUnit("[CFU]/L", null),
         new CommonUnit("{cfu}/mL", "L-12", "m-3"),
         new CommonUnit("[CFU]/mL", null),
@@ -295,7 +293,7 @@ public class UcumCommonUnitsTest extends UcumServiceTest
         new CommonUnit("dB", null),
         new CommonUnit("%{deficient}", null),
         new CommonUnit("deg", "1", "rad"),
-//        new CommonUnit("[degF]", "q", "K"),
+        new CommonUnit("[degF]", "q", "K"),
         new CommonUnit("deg/s", null),
         new CommonUnit("{delta_OD}", null),
         new CommonUnit("dg", "M", "g"),

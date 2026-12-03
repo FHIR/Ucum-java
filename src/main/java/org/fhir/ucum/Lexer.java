@@ -150,6 +150,8 @@ public class Lexer {
 				ch = nextChar();
 				if (!Utilities.isAsciiChar(ch))
 					throw new UcumException("Error processing unit '"+Utilities.truncate(source)+"': Annotation contains non-ascii characters");
+				if (ch == '{')
+					throw new UcumException("Error processing unit '"+Utilities.truncate(source)+"': an annotation can't contain '{'");
 				b.append(ch);
 			}
 			// got to the end of the annotation - need to do it again
