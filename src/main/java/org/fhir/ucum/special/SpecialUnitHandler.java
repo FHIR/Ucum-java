@@ -67,7 +67,10 @@ public abstract class SpecialUnitHandler {
   public abstract boolean hasOffset();
 
   /**
-   * get the conversion offset value
+   * get the conversion offset value: what is added to a value in this unit before it is
+   * multiplied by getValue() to give it in getUnits(), so units = (value + offset) * getValue().
+   * For a temperature, the unit's value at absolute zero, negated: 273.15 for Cel, 459.67
+   * for [degF]
    * 
    * @return
    * @throws UcumException 

@@ -54,7 +54,8 @@ public class FahrenheitHandler extends SpecialUnitHandler {
 	@Override
 	public Decimal getValue() {		
 		try {
-	    return new Decimal(5).divide(new Decimal(9));
+	    // (divide works to the digits it is given: 5 / 9 alone would be 0.6)
+	    return new Decimal("5.000000000000000000000000").divide(new Decimal(9));
     } catch (Exception e) {
 	    // won't happen
     	return null;
@@ -66,7 +67,7 @@ public class FahrenheitHandler extends SpecialUnitHandler {
    */
   @Override
   public Decimal getOffset() throws UcumException {   
-    return new Decimal("32", 24);
+    return new Decimal("459.67", 24);
   }
 
   @Override

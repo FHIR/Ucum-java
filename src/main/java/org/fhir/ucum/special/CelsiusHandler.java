@@ -60,7 +60,7 @@ public class CelsiusHandler extends SpecialUnitHandler {
    */
   @Override
   public Decimal getOffset() throws UcumException {   
-    return new Decimal("-273.15", 24);
+    return new Decimal("273.15", 24);
   }
 
   @Override

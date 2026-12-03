@@ -54,6 +54,7 @@ public class Registry {
 	private void init() {
 		register(new CelsiusHandler());		
 		register(new FahrenheitHandler());		
+		register(new ReaumurHandler());		
 		register(new HoldingHandler("[p'diop]", "deg"));		
 		register(new HoldingHandler("%[slope]", "deg"));		
 		register(new HoldingHandler("[hp_X]", "1"));		
