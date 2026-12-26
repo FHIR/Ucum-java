@@ -33,20 +33,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 package org.fhir.ucum;
 
+import java.util.List;
+
 public class BaseUnit extends Unit {
 
 
 	/**
 	 * abbrevation for property
 	 */
-	private char dim;
+	private final char dim;
 	
-	/**
-	 * @param code
-	 * @param codeUC
-	 */
-	public BaseUnit(String code, String codeUC) {
-		super(ConceptKind.BASEUNIT, code, codeUC);
+	public BaseUnit(String code, String codeUC, String printSymbol, List<String> names, String property, char dim) {
+		super(ConceptKind.BASEUNIT, code, codeUC, printSymbol, names, property);
+		this.dim = dim;
 	}
 
 	/**
@@ -54,13 +53,6 @@ public class BaseUnit extends Unit {
 	 */
 	public char getDim() {
 		return dim;
-	}
-
-	/**
-	 * @param dim the dim to set
-	 */
-	public void setDim(char dim) {
-		this.dim = dim;
 	}
 
 

@@ -33,38 +33,38 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 package org.fhir.ucum;
 
+import java.util.List;
 
 public class DefinedUnit extends Unit{
 
 	/**
 	 * whether this is a metric unit or not
 	 */
-	private boolean metric;
+	private final boolean metric;
 	
 	/**
 	 * special means?
 	 */
-	private boolean isSpecial;
+	private final boolean isSpecial;
 	
 	/**
 	 * The class of this unit
 	 */
-	private String class_;
+	private final String class_;
 	
 	/**
 	 * Value details
 	 */
-	private Value value;
-	
+	private final Value value;
 	
 
-
-	/**
-	 * @param code
-	 * @param codeUC
-	 */
-	public DefinedUnit(String code, String codeUC) {
-		super(ConceptKind.UNIT, code, codeUC);
+	public DefinedUnit(String code, String codeUC, String printSymbol, List<String> names, String property,
+			boolean metric, boolean isSpecial, String class_, Value value) {
+		super(ConceptKind.UNIT, code, codeUC, printSymbol, names, property);
+		this.metric = metric;
+		this.isSpecial = isSpecial;
+		this.class_ = class_;
+		this.value = value;
 	}
 
 
@@ -77,26 +77,10 @@ public class DefinedUnit extends Unit{
 
 
 	/**
-	 * @param metric the metric to set
-	 */
-	public void setMetric(boolean metric) {
-		this.metric = metric;
-	}
-
-
-	/**
 	 * @return the isSpecial
 	 */
 	public boolean isSpecial() {
 		return isSpecial;
-	}
-
-
-	/**
-	 * @param isSpecial the isSpecial to set
-	 */
-	public void setSpecial(boolean isSpecial) {
-		this.isSpecial = isSpecial;
 	}
 
 
@@ -109,26 +93,10 @@ public class DefinedUnit extends Unit{
 
 
 	/**
-	 * @param class_ the class_ to set
-	 */
-	public void setClass_(String class_) {
-		this.class_ = class_;
-	}
-
-
-	/**
 	 * @return the value
 	 */
 	public Value getValue() {
 		return value;
-	}
-
-
-	/**
-	 * @param value the value to set
-	 */
-	public void setValue(Value value) {
-		this.value = value;
 	}
 
 
@@ -140,7 +108,4 @@ public class DefinedUnit extends Unit{
 		return super.getDescription()+" = "+value.getDescription();
 	}
 
-
-		
-	
 }

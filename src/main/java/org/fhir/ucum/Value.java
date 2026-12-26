@@ -33,26 +33,31 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 package org.fhir.ucum;
 
+/**
+ * Immutable once constructed
+ */
 public class Value {
 
-	private String unit;
+	private final String unit;
 	
-	private String unitUC;
+	private final String unitUC;
 	
-	private Decimal value;
+	private final Decimal value;
 	
-	private String text;
+	private final String text;
 
 	/**
 	 * @param unit
 	 * @param unitUC
 	 * @param value
+	 * @param text
 	 */
-	public Value(String unit, String unitUC, Decimal value) {
+	public Value(String unit, String unitUC, Decimal value, String text) {
 		super();
 		this.unit = unit;
 		this.unitUC = unitUC;
 		this.value = value;
+		this.text = text;
 	}
 
 	/**
@@ -63,24 +68,10 @@ public class Value {
 	}
 
 	/**
-	 * @param unit the unit to set
-	 */
-	public void setUnit(String unit) {
-		this.unit = unit;
-	}
-
-	/**
 	 * @return the unitUC
 	 */
 	public String getUnitUC() {
 		return unitUC;
-	}
-
-	/**
-	 * @param unitUC the unitUC to set
-	 */
-	public void setUnitUC(String unitUC) {
-		this.unitUC = unitUC;
 	}
 
 	/**
@@ -91,24 +82,10 @@ public class Value {
 	}
 
 	/**
-	 * @param value the value to set
-	 */
-	public void setValue(Decimal value) {
-		this.value = value;
-	}
-
-	/**
 	 * @return the text
 	 */
 	public String getText() {
 		return text;
-	}
-
-	/**
-	 * @param text the text to set
-	 */
-	public void setText(String text) {
-		this.text = text;
 	}
 
 	public String getDescription() {

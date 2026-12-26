@@ -33,16 +33,18 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 package org.fhir.ucum;
 
+import java.util.List;
 
 public abstract class Unit extends Concept {
 
 	/**
 	 * kind of thing this base unit represents
 	 */
-	private String property;
+	private final String property;
 
-	public Unit(ConceptKind kind, String code, String codeUC) {
-		super(kind, code, codeUC);
+	public Unit(ConceptKind kind, String code, String codeUC, String printSymbol, List<String> names, String property) {
+		super(kind, code, codeUC, printSymbol, names);
+		this.property = property;
 	}
 
 	/**
@@ -50,13 +52,6 @@ public abstract class Unit extends Concept {
 	 */
 	public String getProperty() {
 		return property;
-	}
-
-	/**
-	 * @param property the property to set
-	 */
-	public void setProperty(String property) {
-		this.property = property;
 	}
 
 	/* (non-Javadoc)

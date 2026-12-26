@@ -33,20 +33,18 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 package org.fhir.ucum;
 
+import java.util.List;
 
 public class Prefix extends Concept {
 	
 	/**
-	 * value for the prefix.  
+	 * value for the prefix.
 	 */
-	private Decimal value; // 1^-24 through to 1^24
+	private final Decimal value; // 1^-24 through to 1^24
 
-	/**
-	 * @param code
-	 * @param codeUC
-	 */
-	public Prefix(String code, String codeUC) {
-		super(ConceptKind.PREFIX, code, codeUC);
+	public Prefix(String code, String codeUC, String printSymbol, List<String> names, Decimal value) {
+		super(ConceptKind.PREFIX, code, codeUC, printSymbol, names);
+		this.value = value;
 	}
 
 	/**
@@ -56,13 +54,6 @@ public class Prefix extends Concept {
 		return value;
 	}
 
-	/**
-	 * @param index the index to set
-	 */
-	public void setValue(Decimal index) {
-		this.value = index;
-	}
-
 	/* (non-Javadoc)
 	 * @see org.eclipse.ohf.ucum.model.Concept#getDescription()
 	 */
@@ -70,8 +61,5 @@ public class Prefix extends Concept {
 	public String getDescription() {
 		return super.getDescription()+" = "+value.toString();
 	}
-	
-	
-	
 
 }

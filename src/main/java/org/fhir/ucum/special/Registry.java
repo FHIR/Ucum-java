@@ -40,7 +40,7 @@ import org.fhir.ucum.Decimal;
 
 public class Registry {
 
-	Map<String, SpecialUnitHandler> handlers = new HashMap<String, SpecialUnitHandler>();
+	private final Map<String, SpecialUnitHandler> handlers = new HashMap<String, SpecialUnitHandler>();
 
 	public Registry() {
 		super();

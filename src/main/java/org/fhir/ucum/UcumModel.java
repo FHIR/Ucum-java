@@ -33,97 +33,94 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 package org.fhir.ucum;
 
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * The content of ucum-essence.xml. Immutable once constructed, as is everything in it,
+ * so a model can be shared between threads
+ */
 public class UcumModel {
 
 	/**
-	 * version="1.7" 
+	 * version="1.7"
 	 */
-	private String version;
+	private final String version;
 	
 	/**
 	 * revision="$Revision: 1.1 $"
 	 */
-	private String revision;
+	private final String revision;
 	
 	/**
 	 * date this revision was made public
 	 */
-	private Date revisionDate;
+	private final Date revisionDate;
 	
-	private List<Prefix> prefixes = new ArrayList<Prefix>();
-	private List<BaseUnit> baseUnits = new ArrayList<BaseUnit>();
-	private List<DefinedUnit> definedUnits = new ArrayList<DefinedUnit>();
-
+	private final List<Prefix> prefixes;
+	private final List<BaseUnit> baseUnits;
+	private final List<DefinedUnit> definedUnits;
 	
 	/**
+	 * @param version
 	 * @param revision
 	 * @param revisionDate
+	 * @param prefixes - copied
+	 * @param baseUnits - copied
+	 * @param definedUnits - copied
 	 */
-	public UcumModel(String version, String revision, Date revisionDate) {
+	public UcumModel(String version, String revision, Date revisionDate, List<Prefix> prefixes, List<BaseUnit> baseUnits, List<DefinedUnit> definedUnits) {
 		super();
 		this.version = version;
 		this.revision = revision;
-		this.revisionDate = revisionDate;
+		this.revisionDate = revisionDate == null ? null : new Date(revisionDate.getTime());
+		this.prefixes = List.copyOf(prefixes);
+		this.baseUnits = List.copyOf(baseUnits);
+		this.definedUnits = List.copyOf(definedUnits);
 	}
+
 	/**
-	 * @return the prefixes
+	 * @return the prefixes (not modifiable)
 	 */
 	public List<Prefix> getPrefixes() {
 		return prefixes;
 	}
+
 	/**
-	 * @return the baseUnits
+	 * @return the baseUnits (not modifiable)
 	 */
 	public List<BaseUnit> getBaseUnits() {
 		return baseUnits;
 	}
+
 	/**
-	 * @return the units
+	 * @return the units (not modifiable)
 	 */
 	public List<DefinedUnit> getDefinedUnits() {
 		return definedUnits;
 	}
+
 	/**
 	 * @return the revision
 	 */
 	public String getRevision() {
 		return revision;
 	}
+
 	/**
-	 * @param revision the revision to set
-	 */
-	public void setRevision(String revision) {
-		this.revision = revision;
-	}
-	/**
-	 * @return the revisionDate
+	 * @return the revisionDate (a copy - Date is mutable)
 	 */
 	public Date getRevisionDate() {
-		return revisionDate;
+		return revisionDate == null ? null : new Date(revisionDate.getTime());
 	}
-	/**
-	 * @param revisionDate the revisionDate to set
-	 */
-	public void setRevisionDate(Date revisionDate) {
-		this.revisionDate = revisionDate;
-	}
+
 	/**
 	 * @return the version
 	 */
 	public String getVersion() {
 		return version;
 	}
-	/**
-	 * @param version the version to set
-	 */
-	public void setVersion(String version) {
-		this.version = version;
-	}
-	
+
 	public Unit getUnit(String code) {
 		for (Unit unit : getBaseUnits()) {
 			if (unit.getCode().equals(code))
@@ -143,6 +140,5 @@ public class UcumModel {
 		}
 		return null;
 	}
-	
-	
+
 }

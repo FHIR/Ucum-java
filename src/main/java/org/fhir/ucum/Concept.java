@@ -33,42 +33,49 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 package org.fhir.ucum;
 
-import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Immutable once constructed
+ */
 public class Concept {
 
-	private ConceptKind kind;
+	private final ConceptKind kind;
 	/**
 	 * case sensitive code for this concept
 	 */
-	private String code;
+	private final String code;
 	
 	/**
 	 * case insensitive code for this concept
 	 */
-	private String codeUC;
+	private final String codeUC;
 	
 	/**
-	 * print symbol for this code 
+	 * print symbol for this code
 	 */
-	private String printSymbol;
+	private final String printSymbol;
 	
 	/**
-	 * names for the concept
+	 * names for the concept (not modifiable)
 	 */
-	private List<String> names = new ArrayList<String>();
+	private final List<String> names;
 	
 	
 	/**
+	 * @param kind
 	 * @param code
 	 * @param codeUC
+	 * @param printSymbol
+	 * @param names - copied
 	 */
-	public Concept(ConceptKind kind, String code, String codeUC) {
+	public Concept(ConceptKind kind, String code, String codeUC, String printSymbol, List<String> names) {
 		super();
 		this.kind = kind;
 		this.code = code;
 		this.codeUC = codeUC;
+		this.printSymbol = printSymbol;
+		this.names = List.copyOf(names);
 	}
 
 	/**
@@ -79,24 +86,10 @@ public class Concept {
 	}
 
 	/**
-	 * @param code the code to set
-	 */
-	public void setCode(String code) {
-		this.code = code;
-	}
-
-	/**
 	 * @return the codeUC
 	 */
 	public String getCodeUC() {
 		return codeUC;
-	}
-
-	/**
-	 * @param codeUC the codeUC to set
-	 */
-	public void setCodeUC(String codeUC) {
-		this.codeUC = codeUC;
 	}
 
 	/**
@@ -107,14 +100,7 @@ public class Concept {
 	}
 
 	/**
-	 * @param printSymbol the printSymbol to set
-	 */
-	public void setPrintSymbol(String printSymbol) {
-		this.printSymbol = printSymbol;
-	}
-
-	/**
-	 * @return the name
+	 * @return the names (not modifiable)
 	 */
 	public List<String> getNames() {
 		return names;

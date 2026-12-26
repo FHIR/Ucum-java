@@ -136,23 +136,27 @@ public class Decimal {
 		dividePrecisionLimit = limit;
 	}
 
-	private int precision;
-	private boolean scientific;
-	private boolean negative;
-	private String digits;
-	private int decimal;
+	private final int precision;
+	private final boolean scientific;
+	private final boolean negative;
+	private final String digits;
+	private final int decimal;
 
-	private Decimal() {
+	private Decimal(int precision, boolean scientific, boolean negative, String digits, int decimal) {
 		super();
+		this.precision = precision;
+		this.scientific = scientific;
+		this.negative = negative;
+		this.digits = digits;
+		this.decimal = decimal;
+	}
+
+	private Decimal(Decimal source) {
+		this(source.precision, source.scientific, source.negative, source.digits, source.decimal);
 	}
 	
 	public Decimal(String value) throws UcumException  {
-		super();
-		value = value.toLowerCase();
-		if (value.contains("e"))
-			setValueScientific(value);
-		else
-			setValueDecimal(value);
+		this(parse(value));
 	}
 
 	/**
@@ -168,29 +172,43 @@ public class Decimal {
 	 */
 	public Decimal(String value, int precision) throws UcumException  {
 		super();
-		value = value.toLowerCase();
-		if (value.contains("e"))
-			setValueScientific(value);
-		else
-			setValueDecimal(value);
+		Decimal parsed = parse(value);
 		this.precision = precision;
+		this.scientific = parsed.scientific;
+		this.negative = parsed.negative;
+		this.digits = parsed.digits;
+		this.decimal = parsed.decimal;
 	}
 
 	public Decimal(int i) {
-		super();
-		try {
-	    setValueDecimal(Integer.toString(i));
-    } catch (Exception e) {
-    }
-  }
+		this(parseUnchecked(Integer.toString(i)));
+	}
 
-	private void setValueDecimal(String value) throws UcumException  {
-		//	var
-		//	  dec : integer;
-		//	  i : integer;
-		scientific = false;
+	private static Decimal parse(String value) throws UcumException  {
+		value = value.toLowerCase();
+		if (value.contains("e"))
+			return parseScientific(value);
+		else
+			return parseDecimal(value);
+	}
+
+	/**
+	 * For strings of digits that this class has built itself, which are always valid
+	 */
+	private static Decimal parseUnchecked(String value) {
+		try {
+			return parseDecimal(value);
+		} catch (UcumException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private static Decimal parseDecimal(String value) throws UcumException  {
+		int precision;
+		int decimal;
+		String digits;
 		int dec = -1;
-		negative = value.startsWith("-");
+		boolean negative = value.startsWith("-");
 		if (negative)
 			value = value.substring(1);
 
@@ -225,19 +243,20 @@ public class Decimal {
 				precision++;
 			else {
 				int z = 0;
-				while (digits.charAt(z) == '0') 
+				while (digits.charAt(z) == '0')
 					z++;
 				digits = digits.substring(z);
 				decimal = decimal - z;
 			}
 		}
+		return new Decimal(precision, false, negative, digits, decimal);
 	}
 
 	private static boolean isAsciiDigit(char ch) {
 		return ch >= '0' && ch <= '9';
 	}
 
-	private boolean allZeros(String s, int start) {
+	private static boolean allZeros(String s, int start) {
 		boolean result = true;
 		for (int i = start; i < s.length(); i++) {
 			if (s.charAt(i) != '0')
@@ -246,7 +265,7 @@ public class Decimal {
 		return result;
 	}
 
-	private int countSignificants(String value) {
+	private static int countSignificants(String value) {
 		int i = value.indexOf(".");
 		if (i > -1)
 			value = delete(value, i, 1);
@@ -256,14 +275,14 @@ public class Decimal {
 		return value.length() - z;
 	}
 
-	private String delete(String value, int offset, int length) {
+	private static String delete(String value, int offset, int length) {
 		if (offset == 0)
 			return value.substring(length);
 		else
 			return value.substring(0,  offset)+value.substring(offset+length);
 	}
 	
-	private void setValueScientific(String value) throws UcumException  {
+	private static Decimal parseScientific(String value) throws UcumException  {
 		int i = value.indexOf("e");
 		String s = value.substring(0, i);
 		String e = value.substring(i+1);
@@ -273,8 +292,7 @@ public class Decimal {
 	  if (Utilities.noString(e) || e.equals("-") || !Utilities.isInteger(e))
 	    throw new UcumException("'"+Utilities.truncate(value)+"' is not a valid decimal (exponent)");
 
-	  setValueDecimal(s);
-	  scientific = true;
+	  Decimal parsed = parseDecimal(s);
 
 	  // now adjust for exponent
 
@@ -288,10 +306,10 @@ public class Decimal {
 	    i++;
 	  }
 	  i = Integer.parseInt(e);
-	  long d = (long) decimal + i;
+	  long d = (long) parsed.decimal + i;
 	  if (d - 1 > MAX_EXPONENT || d - 1 < -MAX_EXPONENT) // d - 1 is the exponent when written as d.ddd x 10^e
 	    throw new UcumException("'"+Utilities.truncate(value)+"' is not a valid decimal (exponent is too large: limit is "+MAX_EXPONENT+")");
-	  decimal = (int) d;
+	  return new Decimal(parsed.precision, true, parsed.negative, parsed.digits, (int) d);
 	}
 
 	private String stringMultiply(char c, int i) {
@@ -310,14 +328,11 @@ public class Decimal {
 	  return asDecimal();
   }
 
+	/**
+	 * @return a copy. Decimal is immutable, so there's never a need to copy one; this is kept for existing callers
+	 */
 	public Decimal copy() {
-		Decimal result = new Decimal();
-		result.precision = precision;
-		result.scientific = scientific;
-		result.negative = negative;
-		result.digits = digits;
-		result.decimal = decimal;
-		return result;
+		return new Decimal(this);
 	}
 
 	public static Decimal zero()  {
@@ -427,50 +442,51 @@ public class Decimal {
 	  if (decimal < 0)
     return zero();
 
-    Decimal result = copy();
-    if (result.digits.length() >= result.decimal)
-    	result.digits = result.digits.substring(0, result.decimal);
-    if (Utilities.noString(result.digits)) {
-      result.digits = "0";
-      result.decimal = 1;
-      result.negative = false;
+    String d = digits;
+    int dec = decimal;
+    boolean neg = negative;
+    if (d.length() >= dec)
+    	d = d.substring(0, dec);
+    if (Utilities.noString(d)) {
+      d = "0";
+      dec = 1;
+      neg = false;
     }
-	  return result;
+	  return new Decimal(precision, scientific, neg, d, dec);
   }
 
 
 	public Decimal add(Decimal other) {
-	  if (other == null) 
+	  if (other == null)
 	    return null;
-	  
-	  if (negative == other.negative) {
-	    Decimal result = doAdd(other);
-	    result.negative = negative;
-	    return result;
-	  } else if (negative) 
+	
+	  if (negative == other.negative)
+	    return doAdd(other).withNegative(negative);
+	  else if (negative)
 	    return other.doSubtract(this);
 	  else
 	  	return doSubtract(other);
 	}
 
 	public Decimal subtract(Decimal other) {
-	  if (other == null) 
+	  if (other == null)
 	    return null;
 
-	  Decimal result;
     if (negative && !other.negative) {
-	    result = doAdd(other);
-	    result.negative = true;
+	    return doAdd(other).withNegative(true);
     } else if (!negative && other.negative) {
-	    result = doAdd(other);
+	    return doAdd(other);
     } else if (negative && other.negative) {
-	    result = doSubtract(other);
-	    result.negative = !result.negative;
-    } else { 
-	    result = other.doSubtract(this);
-	    result.negative = !result.negative;
+	    Decimal result = doSubtract(other);
+	    return result.withNegative(!result.negative);
+    } else {
+	    Decimal result = other.doSubtract(this);
+	    return result.withNegative(!result.negative);
     }
-    return result;
+	}
+
+	private Decimal withNegative(boolean neg) {
+		return neg == negative ? this : new Decimal(precision, scientific, neg, digits, decimal);
 	}
 
 	
@@ -499,21 +515,16 @@ public class Decimal {
 	      throw new Error("Unhandled");
 	  }
 	  
-	  Decimal result = new Decimal();
-	  try {
-	    result.setValueDecimal(s3);
-    } catch (Exception e) {
-    	// won't happen
-    }
-	  result.scientific = scientific || other.scientific;
+	  Decimal sum = parseUnchecked(s3);
 	  // todo: the problem with this is you have to figure out the absolute precision and take the lower of the two, not the relative one
+	  int prec;
 	  if (decimal < other.decimal)
-	    result.precision = precision;
+	    prec = precision;
 	  else if (other.decimal < decimal)
-	    result.precision = other.precision;
+	    prec = other.precision;
 	  else
-	    result.precision = Math.min(precision, other.precision);
-	  return result;
+	    prec = Math.min(precision, other.precision);
+	  return new Decimal(prec, scientific || other.scientific, sum.negative, sum.digits, sum.decimal);
 	}
 
 	private int dig(char c) {
@@ -556,21 +567,15 @@ public class Decimal {
 	      throw new Error("Unhandled");
 	  }
 
-	  Decimal result = new Decimal();
-	  try {
-	    result.setValueDecimal(s3);
-    } catch (Exception e) {
-    	// won't happen
-    }
-	  result.negative = neg;
-	  result.scientific = scientific || other.scientific;
+	  Decimal diff = parseUnchecked(s3);
+	  int prec;
 	  if (decimal < other.decimal)
-	  	result.precision = precision;
+	  	prec = precision;
 	  else if (other.decimal < decimal)
-	  	result.precision = other.precision;
+	  	prec = other.precision;
 	  else
-	  	result.precision = Math.min(precision, other.precision);
-	  return result;
+	  	prec = Math.min(precision, other.precision);
+	  return new Decimal(prec, scientific || other.scientific, neg, diff.digits, diff.decimal);
 	}
 
 	private String stringAddition(String s1, String s2) {
@@ -662,17 +667,7 @@ public class Decimal {
 		while (res.length() > prec && res.charAt(res.length()-1) == '0')
 			res = delete(res, res.length()-1, 1);
 
-		Decimal result = new Decimal();
-		try {
-	    result.setValueDecimal(res);
-    } catch (Exception e) {
-	    // won't happen
-    }
-		result.precision = prec;
-		result.decimal = dec;
-		result.negative = negative != other.negative;
-		result.scientific = scientific || other.scientific;
-		return result;
+		return new Decimal(prec, scientific || other.scientific, negative != other.negative, parseUnchecked(res).digits, dec);
 	}
 
 	/**
@@ -704,15 +699,13 @@ public class Decimal {
 	private Decimal roundedTo(int limit) {
 		if (digits.length() <= limit)
 			return this;
-		Decimal result = copy();
+		int dec = decimal;
 		String r = roundDigits(digits, limit);
 		if (r.length() > limit) {
 			r = r.substring(0, limit);
-			result.decimal++;
+			dec++;
 		}
-		result.digits = r;
-		result.precision = Math.min(precision, limit);
-		return result;
+		return new Decimal(Math.min(precision, limit), scientific, negative, r, dec);
 	}
 
 	public Decimal divide(Decimal other) throws UcumException  {
@@ -859,13 +852,7 @@ public class Decimal {
 			}
 		}
 
-		Decimal result = new Decimal();
-		result.setValueDecimal(r);
-		result.decimal = r.length() - d;
-		result.negative = negative != other.negative;
-		result.precision = prec;
-		result.scientific = scientific || other.scientific;
-		return result;
+		return new Decimal(prec, scientific || other.scientific, negative != other.negative, parseDecimal(r).digits, r.length() - d);
 	}
 
 
@@ -903,9 +890,7 @@ public class Decimal {
   }
 
 	private Decimal absolute() {
-	  Decimal d = copy();
-	  d.negative = false;
-	  return d;
+	  return withNegative(false);
   }
 
   @Override
@@ -921,14 +906,21 @@ public class Decimal {
     return asDecimal().hashCode();
   }
 
-  public void limitPrecisionTo(Decimal other) {
-    // precision can't be greater than other 
-    if (precision > other.precision) {
-      precision = other.precision;
-    }
+  /**
+   * @return this value, with a precision that is no greater than other's (this itself, if it already is)
+   */
+  public Decimal limitPrecisionTo(Decimal other) {
+    // precision can't be greater than other
+    if (precision > other.precision)
+      return new Decimal(other.precision, scientific, negative, digits, decimal);
+    return this;
   }
 
-  public void checkForCouldBeWholeNumber() {
+  /**
+   * @return this value, corrected if it could be a whole number (or just short of / past a rounder
+   * number) but for errors in the last couple of digits. Returns this if no correction is needed
+   */
+  public Decimal checkForCouldBeWholeNumber() {
     // whole numbers are tricky - they have implied infinite precision, but we need to check for digit errors in the last couple of digits
     // it's a whole number if all but the last one or two digits after the decimal place is 9 or 0 and the precision is >17 (arbitrary but enough)
     if (precision > 17 && digits.length() > 3) {
@@ -937,21 +929,22 @@ public class Decimal {
       if (ch == '9') {
         while (i > 0 && digits.charAt(i-1) == '9') {
           i--;
-        }      
+        }
         if (i > 0 && i < digits.length() - 3) {
-          digits = digits.substring(0, i-1)+Character.toString((char) (digits.charAt(i-1) + 1));
-          precision = digits.length();
+          String d = digits.substring(0, i-1)+Character.toString((char) (digits.charAt(i-1) + 1));
+          return new Decimal(d.length(), scientific, negative, d, decimal);
         }
       } else if (ch == '0') {
         while (i > 0 && digits.charAt(i-1) == '0') {
           i--;
-        }      
+        }
         if (i > 0 && i < digits.length() - 3) {
-          digits = digits.substring(0, i);
-          precision = digits.length();
+          String d = digits.substring(0, i);
+          return new Decimal(d.length(), scientific, negative, d, decimal);
         }
       }
     }
+    return this;
   }
   
 }

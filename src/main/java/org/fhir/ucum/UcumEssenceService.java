@@ -66,8 +66,8 @@ public class UcumEssenceService implements UcumService {
 
 	public static final String UCUM_OID = "2.16.840.1.113883.6.8";
 	
-	private UcumModel model;
-	private Registry handlers = new Registry();
+	private final UcumModel model;
+	private final Registry handlers = new Registry();
 	
 	/**
 	 * Create an instance of Ucum services. Stream must point to a
@@ -305,7 +305,7 @@ public class UcumEssenceService implements UcumService {
 	    p = new Pair(value.getValue().multiply(c.getValue()), new ExpressionComposer().compose(c, false));
 	    if (value.getValue().isWholeNumber()) {
 	      // whole numbers are tricky - they have implied infinite precision, but we need to check for digit errors in the last couple of digits
-	      p.getValue().checkForCouldBeWholeNumber();
+	      p = new Pair(p.getValue().checkForCouldBeWholeNumber(), p.getCode());
 	    }
 	  }		
 	  return p;
@@ -352,7 +352,7 @@ public class UcumEssenceService implements UcumService {
 	  Decimal res = canValue.divide(dst.getValue());
 	  if (value.isWholeNumber()) {
 	    // whole numbers are tricky - they have implied infinite precision, but we need to check for digit errors in the last couple of digits
-	    res.checkForCouldBeWholeNumber();
+	    res = res.checkForCouldBeWholeNumber();
 	  }
 	  return res;
 	}

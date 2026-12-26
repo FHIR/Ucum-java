@@ -39,7 +39,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 import org.fhir.ucum.BaseUnit;
 import org.fhir.ucum.Decimal;
@@ -87,20 +89,22 @@ public class XmlDefinitionsParser implements DefinitionsProvider {
           DateFormat fmt = new SimpleDateFormat("yyyy-MM-dd");
           date = fmt.parse(dt);
         }
-	    UcumModel root = new UcumModel(element.getAttribute("version"), element.getAttribute("revision"), date);
+	    List<Prefix> prefixes = new ArrayList<Prefix>();
+	    List<BaseUnit> baseUnits = new ArrayList<BaseUnit>();
+	    List<DefinedUnit> definedUnits = new ArrayList<DefinedUnit>();
 	    Element focus = XmlUtils.getFirstChild(element);
 	    while (focus != null) {
-	      if (focus.getNodeName().equals("prefix")) 
-	        root.getPrefixes().add(parsePrefix(focus));
-	      else if (focus.getNodeName().equals("base-unit")) 
-	        root.getBaseUnits().add(parseBaseUnit(focus));
-	      else if (focus.getNodeName().equals("unit")) 
-	        root.getDefinedUnits().add(parseUnit(focus));
-	      else 
+	      if (focus.getNodeName().equals("prefix"))
+	        prefixes.add(parsePrefix(focus));
+	      else if (focus.getNodeName().equals("base-unit"))
+	        baseUnits.add(parseBaseUnit(focus));
+	      else if (focus.getNodeName().equals("unit"))
+	        definedUnits.add(parseUnit(focus));
+	      else
 	        throw new UcumException("unknown element name "+focus.getNodeName());
 	      focus = XmlUtils.getNextSibling(focus);
 	    }
-	    return root;
+	    return new UcumModel(element.getAttribute("version"), element.getAttribute("revision"), date, prefixes, baseUnits, definedUnits);
 	  } catch (Exception e) {
 	    throw new UcumException(e);
 	  }
@@ -108,22 +112,16 @@ public class XmlDefinitionsParser implements DefinitionsProvider {
 
 
 	private DefinedUnit parseUnit(Element x) throws IOException, UcumException  {
-		DefinedUnit unit = new DefinedUnit(x.getAttribute("Code"), x.getAttribute("CODE"));
-		unit.setMetric("yes".equals(x.getAttribute("isMetric")));
-		unit.setSpecial("yes".equals(x.getAttribute("isSpecial")));
-		unit.setClass_(x.getAttribute("class"));
-		for (Element e : XmlUtils.getNamedChildren(x, "name")) {
-		  unit.getNames().add(e.getTextContent());
-		}
-    unit.setPrintSymbol(XmlUtils.getNamedChildText(x, "printSymbol"));
-    unit.setProperty(XmlUtils.getNamedChildText(x, "property"));
-		unit.setValue(parseValue(XmlUtils.getNamedChild(x, "value"), "unit "+unit.getCode()));
-		return unit;
+		String code = x.getAttribute("Code");
+		return new DefinedUnit(code, x.getAttribute("CODE"),
+				XmlUtils.getNamedChildText(x, "printSymbol"), parseNames(x), XmlUtils.getNamedChildText(x, "property"),
+				"yes".equals(x.getAttribute("isMetric")), "yes".equals(x.getAttribute("isSpecial")), x.getAttribute("class"),
+				parseValue(XmlUtils.getNamedChild(x, "value"), "unit "+code));
 	}
 
 	private Value parseValue(Element x, String context) throws UcumException, IOException  {
 		Decimal val = null;
-		if (!Utilities.noString(x.getAttribute("value"))) // special units don't have a value 
+		if (!Utilities.noString(x.getAttribute("value"))) // special units don't have a value
 			try {
 				if (x.getAttribute("value").contains("."))
 					val = new Decimal(x.getAttribute("value"), 24); // unlimited precision for these
@@ -132,31 +130,27 @@ public class XmlDefinitionsParser implements DefinitionsProvider {
 			} catch (NumberFormatException e) {
 				throw new UcumException("Error reading "+context+": "+e.getMessage());
 			}
-		Value value = new Value(x.getAttribute("Unit"), x.getAttribute("UNIT"), val);
-		value.setText(x.getTextContent());
-		return value;
+		return new Value(x.getAttribute("Unit"), x.getAttribute("UNIT"), val, x.getTextContent());
 	}
 
 	private BaseUnit parseBaseUnit(Element x) throws IOException {
-		BaseUnit base = new BaseUnit(x.getAttribute("Code"), x.getAttribute("CODE"));
-		base.setDim(x.getAttribute("dim").charAt(0));
-    for (Element e : XmlUtils.getNamedChildren(x, "name")) {
-      base.getNames().add(e.getTextContent());
-    }
-    base.setPrintSymbol(XmlUtils.getNamedChildText(x, "printSymbol"));
-    base.setProperty(XmlUtils.getNamedChildText(x, "property"));    
-		return base;
+		return new BaseUnit(x.getAttribute("Code"), x.getAttribute("CODE"),
+				XmlUtils.getNamedChildText(x, "printSymbol"), parseNames(x), XmlUtils.getNamedChildText(x, "property"),
+				x.getAttribute("dim").charAt(0));
 	}
 
 	private Prefix parsePrefix(Element x) throws IOException, UcumException  {
-		Prefix prefix = new Prefix(x.getAttribute("Code"), x.getAttribute("CODE"));
-    for (Element e : XmlUtils.getNamedChildren(x, "name")) {
-      prefix.getNames().add(e.getTextContent());
-    }
-    prefix.setPrintSymbol(XmlUtils.getNamedChildText(x, "printSymbol"));
-    Element value = XmlUtils.getNamedChild(x, "value");
-		prefix.setValue(new Decimal(value.getAttribute("value"), 24));
-		return prefix;
+		Element value = XmlUtils.getNamedChild(x, "value");
+		return new Prefix(x.getAttribute("Code"), x.getAttribute("CODE"),
+				XmlUtils.getNamedChildText(x, "printSymbol"), parseNames(x), new Decimal(value.getAttribute("value"), 24));
+	}
+
+	private List<String> parseNames(Element x) {
+		List<String> names = new ArrayList<String>();
+		for (Element e : XmlUtils.getNamedChildren(x, "name")) {
+			names.add(e.getTextContent());
+		}
+		return names;
 	}
 
 }

@@ -644,7 +644,7 @@ public class UcumDecimalTests {
   
   private void testRounding(String value, String expected) throws UcumException {
     Decimal dec = new Decimal(value);
-    dec.checkForCouldBeWholeNumber();
+    dec = dec.checkForCouldBeWholeNumber();
     assertEquals(expected, dec.asDecimal());
   }
 
