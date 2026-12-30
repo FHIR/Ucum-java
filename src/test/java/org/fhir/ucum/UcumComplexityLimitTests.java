@@ -101,6 +101,9 @@ public class UcumComplexityLimitTests extends UcumServiceTest {
     assertNotNull(ucumService.validate(null));
     assertEquals(true, ucumService.validate("{abc").contains("unterminated annotation"));
     assertEquals(true, ucumService.validate("{a\u00e9}").contains("non-ascii"));
+    assertEquals(true, ucumService.validate("{a b}").contains("can't contain a space"));
+    assertEquals(true, ucumService.validate("{a\tb}").contains("control characters"));
+    assertEquals(true, ucumService.validate("{a\u007fb}").contains("non-ascii"));
     assertNull(ucumService.validate("{a}"));
     assertNull(ucumService.validate("m{a}"));
   }
