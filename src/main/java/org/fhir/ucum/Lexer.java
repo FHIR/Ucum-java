@@ -148,8 +148,13 @@ public class Lexer {
 				if (index >= source.length()) 
 					throw new UcumException("Error processing unit '"+Utilities.truncate(source)+"': unterminated annotation");
 				ch = nextChar();
-				if (!Utilities.isAsciiChar(ch))
+				// an annotation is made of the characters 33 - 126, less the curly braces (which can't be nested)
+				if (ch > '~')
 					throw new UcumException("Error processing unit '"+Utilities.truncate(source)+"': Annotation contains non-ascii characters");
+				if (ch == ' ')
+					throw new UcumException("Error processing unit '"+Utilities.truncate(source)+"': an annotation can't contain a space");
+				if (ch < ' ')
+					throw new UcumException("Error processing unit '"+Utilities.truncate(source)+"': an annotation can't contain control characters");
 				if (ch == '{')
 					throw new UcumException("Error processing unit '"+Utilities.truncate(source)+"': an annotation can't contain '{'");
 				b.append(ch);

@@ -631,6 +631,20 @@
     <case id="g-26" unit="((m))" valid="true"/>
     <case id="g-27" unit="m.(s/kg)" valid="true"/>
     <case id="g-28" unit="/m" valid="true"/>
+
+    <!-- what an annotation can contain: the characters 33 - 126, less the curly braces, which can't be nested -->
+    <case id="a-01" unit="{delivered dose}" valid="false" reason="an annotation can't contain a space"/>
+    <case id="a-02" unit="mg/{delivered dose}" valid="false" reason="an annotation can't contain a space"/>
+    <case id="a-03" unit="{ a}" valid="false" reason="an annotation can't contain a space"/>
+    <case id="a-04" unit="{a }" valid="false" reason="an annotation can't contain a space"/>
+    <case id="a-05" unit="{aé}" valid="false" reason="an annotation can't contain non-ascii characters"/>
+    <case id="a-06" unit="{a{b}}" valid="false" reason="annotations can't be nested"/>
+    <case id="a-07" unit="{a}}" valid="false" reason="a &quot;}&quot; that closes nothing"/>
+    <case id="a-08" unit="m{a" valid="false" reason="an annotation that isn't closed"/>
+    <case id="a-09" unit="{delivered_dose}" valid="true"/>
+    <case id="a-10" unit="mg/{delivered-dose}" valid="true"/>
+    <case id="a-11" unit="{!&quot;#$%&amp;'()*+,-./0:;&lt;=&gt;?@AZ[\]^_`az|~}" valid="true"/>
+    <case id="a-12" unit="m{[a].(b)/c}" valid="true"/>
   </validation>	
   
   <displayNameGeneration>
