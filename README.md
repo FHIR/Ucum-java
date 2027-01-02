@@ -55,6 +55,24 @@ Other:
   backtrack catastrophically)
 * Error messages truncate the caller supplied values they include to 100 characters
 
+## Releasing
+
+Releases are made by the Azure DevOps project [fhir-pipelines/ucum-java](https://dev.azure.com/fhir-pipelines/ucum-java), 
+from `master`. The version released is the version in `pom.xml` without `-SNAPSHOT`.
+
+1. Write the release notes in `RELEASE_NOTES.md` (a list of what changed for users; breaking changes first). The 
+   release fails if the file is empty. To release something other than the next patch version, change the version 
+   in `pom.xml` as well (keeping `-SNAPSHOT`).
+2. Commit and push to `master`, and wait for the Master Branch Pipeline to pass.
+3. In Azure DevOps, run the **Release Branch Pipeline** by hand, on the `master` branch (Pipelines > Release Branch 
+   Pipeline > Run pipeline). It is not triggered by a push: there is no `release` branch.
+4. When that build succeeds, the **Ucum-java release** release pipeline starts by itself (Pipelines > Releases), and:
+   * commits the release version to `pom.xml` (`Release: vX.Y.Z`)
+   * tags it, creates the GitHub release from `RELEASE_NOTES.md`, and deploys to Maven Central and GitHub Packages
+   * empties `RELEASE_NOTES.md` and commits the next `-SNAPSHOT` version (`Updating version to: ...`)
+5. Pull `master` to get those two commits before doing anything else. The release takes a while to appear 
+   on [Maven Central](https://central.sonatype.com/artifact/org.fhir/ucum).
+
 [Link-AzureMasterPipeline]: https://dev.azure.com/fhir-pipelines/ucum-java/_build/latest?definitionId=51&branchName=master
 [Badge-AzureMasterPipeline]: https://dev.azure.com/fhir-pipelines/ucum-java/_apis/build/status%2FMaster%20Branch%20Pipeline?branchName=master
 [Link-MavenCentralReleases]: https://central.sonatype.com/artifact/org.fhir/ucum
