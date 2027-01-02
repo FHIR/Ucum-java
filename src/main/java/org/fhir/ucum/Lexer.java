@@ -138,7 +138,10 @@ public class Lexer {
 	private boolean isValidSymbolChar(char ch, boolean allowDigits, boolean inBrackets) {
 		return (allowDigits && ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
 		     ch == '[' || ch == ']' || ch == '%' || ch == '*' || ch == '^' || ch == '\'' || 
-		     ch == '"' || ch == '_' || (inBrackets && ch == '.');
+		     ch == '"' || ch == '_' || 
+		     // what is in square brackets is a unit's name, whatever is in it: [m/s2/Hz^(1/2)] is one
+		     // unit, not an expression (any printable ASCII character; the brackets themselves are checkBrackets')
+		     (inBrackets && ch > ' ' && ch <= '~');
 	}
 
 	private boolean checkAnnotation(char ch) throws UcumException  {

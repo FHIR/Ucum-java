@@ -645,6 +645,12 @@
     <case id="a-10" unit="mg/{delivered-dose}" valid="true"/>
     <case id="a-11" unit="{!&quot;#$%&amp;'()*+,-./0:;&lt;=&gt;?@AZ[\]^_`az|~}" valid="true"/>
     <case id="a-12" unit="m{[a].(b)/c}" valid="true"/>
+    <case id="b-01" unit="[m/s2/Hz^(1/2)]" valid="true"/>
+    <case id="b-02" unit="[m/s2/Hz^(1/2)].s" valid="true"/>
+    <case id="b-03" unit="mm[Hg]/[m/s2/Hz^(1/2)]" valid="true"/>
+    <case id="b-04" unit="[m/s2/Hz^(1/2)" valid="false" reason="a [ that isn't closed"/>
+    <case id="b-05" unit="[m/s2/Hz^(1/3)]" valid="false" reason="not a valid unit: what is in [ ] is a unit's name, not an expression"/>
+    <case id="b-06" unit="[m/s2]" valid="false" reason="not a valid unit: what is in [ ] is a unit's name, not an expression"/>
   </validation>	
   
   <displayNameGeneration>
